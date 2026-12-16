@@ -22,9 +22,12 @@ use Codex, Node.js 22.20 or newer and Vercel Skills CLI 1.11.0.
 **From Mary4Beauty or GitHub** (once the corresponding release is available)
 
 ```sh
-npx --yes skills@1.11.0 add https://mary4.beauty/skills/mary4beauty/SKILL.md --skill mary4beauty --agent codex --yes
+npx --yes skills@1.11.0 add https://mary4.beauty --skill mary4beauty --agent codex --yes
 npx --yes skills@1.11.0 add Mary4Beauty/mary4beauty-skills@v1.0.0 --skill mary4beauty --agent codex --yes
 ```
+
+Use the [published SKILL.md](https://mary4.beauty/skills/mary4beauty/SKILL.md)
+for checksum verification.
 
 **From a downloaded ZIP**
 
