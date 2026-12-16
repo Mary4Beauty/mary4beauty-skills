@@ -13,6 +13,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_PATH = "mary4beauty/SKILL.md"
+SOURCE_PATH = ROOT / "skills" / SKILL_PATH
+# SHA-256 of the standard MIT terms, with whitespace collapsed to single spaces.
+MIT_TERMS_SHA256 = "fe2a9817987f862eaced948f0468c7f51d2fedfc48c5c505b246a49a3870e9a5"
 FILE_MODE = stat.S_IFREG | 0o644
 VERSION_TAG = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 FRONTMATTER = re.compile(r"---\r?\n(.*?)\r?\n---[ \t]*\r?\n(.*)", re.DOTALL)
@@ -52,7 +55,15 @@ def read_skill(source):
     if metadata.get("license") != "MIT":
         raise ValueError("frontmatter license must be MIT")
 
-    notice = (ROOT / "LICENSE").read_text(encoding="utf-8").split("\n\n", 1)[1]
+    license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    heading, _, notice = license_text.partition("\n\n")
+    copyright_line, _, terms = notice.partition("\n\n")
+    if (
+        heading != "MIT License"
+        or not re.fullmatch(r"Copyright \(c\) [0-9]{4}(?:-[0-9]{4})? \S.*", copyright_line)
+        or sha256(" ".join(terms.split()).encode("utf-8")).hexdigest() != MIT_TERMS_SHA256
+    ):
+        raise ValueError("LICENSE must contain the MIT heading, copyright and complete terms")
     instructions, separator, embedded_notice = body.partition("\n## License")
     if not instructions.strip() or not separator:
         raise ValueError("SKILL.md needs instructions followed by a License section")
@@ -97,7 +108,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "verify"))
     parser.add_argument("--version", required=True, help="release tag, for example v1.2.3")
-    parser.add_argument("--source", type=Path, default=ROOT / "skills" / SKILL_PATH)
+    parser.add_argument("--source", type=Path, default=SOURCE_PATH)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not VERSION_TAG.fullmatch(args.version):
@@ -105,6 +116,9 @@ def main():
     zip_name = f"mary4beauty-{args.version[1:]}.zip"
 
     try:
+        output = args.output.resolve()
+        if output.is_relative_to(args.source.parent.resolve()) or output.is_relative_to(SOURCE_PATH.parent):
+            raise ValueError("--output must be outside the installable skill directory")
         markdown = read_skill(args.source)
         if args.command == "build":
             zipped = zip_bytes(markdown)

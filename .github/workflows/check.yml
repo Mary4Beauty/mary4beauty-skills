@@ -22,15 +22,37 @@ jobs:
       - name: Build and verify twice
         shell: bash
         run: |
-          version=$(python -c "import json; print(json.load(open('release.json'))['tag'])")
+          version=$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          release = json.loads(Path("release.json").read_text(encoding="utf-8"))
+          version = release.get("version")
+          if not isinstance(version, str) or release.get("tag") != f"v{version}":
+              raise SystemExit("release.json version and tag must agree")
+          if release.get("source") != "skills/mary4beauty/SKILL.md":
+              raise SystemExit("release.json must point to the canonical skill source")
+          if release.get("assets") != [f"mary4beauty-{version}.zip", "SKILL.md", "SHA256SUMS"]:
+              raise SystemExit("release.json must list the three release assets")
+          print(release["tag"])
+          PY
+          )
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             test "$GITHUB_REF" = "refs/tags/$version"
           fi
+          zip_name="mary4beauty-${version#v}.zip"
+          original="$RUNNER_TEMP/tagged-SKILL.md"
+          git show HEAD:skills/mary4beauty/SKILL.md > "$original"
           first="$RUNNER_TEMP/package-first"
           second="$RUNNER_TEMP/package-second"
           for output in "$first" "$second"; do
             python tools/package_skill.py build --version "$version" --output "$output"
             python tools/package_skill.py verify --version "$version" --output "$output"
-            (cd "$output" && sha256sum --strict --check SHA256SUMS)
+            (
+              cd "$output"
+              checksums=$(sha256sum -- "$zip_name" SKILL.md)
+              printf '%s\n' "$checksums" | cmp - SHA256SUMS
+            )
+            cmp "$original" "$output/SKILL.md"
           done
           diff -r "$first" "$second"

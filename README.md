@@ -29,15 +29,17 @@ npx --yes skills@1.11.0 add Mary4Beauty/mary4beauty-skills@v1.0.0 --skill mary4b
 **From a downloaded ZIP**
 
 Save the release ZIP, standalone `SKILL.md` and `SHA256SUMS` to an empty
-directory. Set `download_dir` to that directory's absolute path. Verification
-uses GNU Coreutils and UnZip.
+directory. Obtain `SHA256SUMS` from the official release. Set `download_dir`
+to that directory's absolute path. Verification uses GNU Coreutils and UnZip.
 
 ```sh
 (
   set -eu
   cd "$download_dir"
-  sha256sum --strict --check SHA256SUMS
-  test "$(unzip -Z -1 mary4beauty-1.0.0.zip)" = mary4beauty/SKILL.md
+  checksums=$(sha256sum -- mary4beauty-1.0.0.zip SKILL.md)
+  printf '%s\n' "$checksums" | cmp - SHA256SUMS
+  entries=$(unzip -Z -1 mary4beauty-1.0.0.zip)
+  test "$entries" = mary4beauty/SKILL.md
   unzip -p mary4beauty-1.0.0.zip mary4beauty/SKILL.md | cmp - SKILL.md
 )
 ```
