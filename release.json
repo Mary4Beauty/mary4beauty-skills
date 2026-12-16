@@ -1,0 +1,14 @@
+{
+  "name": "mary4beauty",
+  "description": "Official Mary4Beauty skill for current treatments, prices, first visits, directions and skincare resources.",
+  "homepage": "https://mary4.beauty/",
+  "license": "MIT",
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "source": "skills/mary4beauty/SKILL.md",
+  "assets": [
+    "mary4beauty-1.0.0.zip",
+    "SKILL.md",
+    "SHA256SUMS"
+  ]
+}

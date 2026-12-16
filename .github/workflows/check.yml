@@ -22,9 +22,9 @@ jobs:
       - name: Build and verify twice
         shell: bash
         run: |
-          version=v0.0.0
+          version=$(python -c "import json; print(json.load(open('release.json'))['tag'])")
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            version="${GITHUB_REF#refs/tags/}"
+            test "$GITHUB_REF" = "refs/tags/$version"
           fi
           first="$RUNNER_TEMP/package-first"
           second="$RUNNER_TEMP/package-second"
